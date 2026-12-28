@@ -2,10 +2,10 @@ use anyhow::{Result, anyhow};
 /// A matrix can be represented as a const size array of arrays.
 ///
 /// For example, a matrix with num_rows = 2 and num_cols = 3
-/// [
-///     [1, 2, 3],
+/// ```
 ///     [1, 2, 3]
-/// ]
+///     [1, 2, 3]
+/// ```
 #[derive(Debug, PartialEq)]
 pub struct Matrix<const R: usize, const C: usize> {
     data: [[i32; C]; R],
@@ -116,12 +116,15 @@ impl<const R: usize, const C: usize> Matrix<R, C> {
     }
 
     /// Create a new matrix, keeping only the elements
-    /// on the diagnoal, set every other element to 0
+    /// on the diagnoal, set every other element to 0.
+    /// Only applies to square matrices.
     ///
     /// Example:
+    /// ```
     /// [1, 2, 3]     [1, 0, 0]
     /// [1, 2, 3] ->  [0, 2, 0]
     /// [1, 2, 3]     [0, 0, 3]
+    /// ```
     pub fn diag(&self) -> Option<Self> {
         if C != R {
             return None;
@@ -139,6 +142,8 @@ impl<const R: usize, const C: usize> Matrix<R, C> {
         Some(m)
     }
 
+    /// Converts a flat vec into a `Matrix<R, C>` instance.
+    /// Requires that `v.len() == C * V`
     pub fn from_vec(v: Vec<i32>) -> Result<Self> {
         if v.len() != Self::num_elements_cls() {
             return Err(anyhow!(
@@ -165,6 +170,30 @@ impl<const R: usize, const C: usize> Matrix<R, C> {
         }
 
         Ok(m)
+    }
+
+    /// Transposing a Matrix means converting
+    /// a Matrix<R, C> -> Matrix<C, R>.
+    ///
+    /// For example:
+    ///```
+    /// [1, 2, 3]      [1, 1]
+    /// [1, 2, 3] -->  [2, 2]
+    ///                [3, 3]
+    ///```
+    /// there is probably some super efficient
+    /// way to do this, but we'll ignore this for now.
+    pub fn transpose(&self) -> Matrix<C, R> {
+        let mut transposed: Matrix<C, R> = Matrix::default();
+
+        for c in 0..self.num_cols() {
+            // current column
+            for r in 0..self.num_rows() {
+                transposed.data[c][r] = self.data[r][c]
+            }
+        }
+
+        transposed
     }
 }
 
@@ -240,10 +269,37 @@ pub mod test {
 
     #[rstest]
     #[case(
-        vec![1, 2, 3, 4, 5 ,6 ,7 ,8, 9, 10, 11,12,13,14,15],
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         Matrix { data: [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]] })]
     fn test_matrix_from_vec_5x3(#[case] v: Vec<i32>, #[case] expected: Matrix<5, 3>) {
         let m = Matrix::from_vec(v).expect("failed to convert vec to matrix");
         assert_eq!(m, expected);
+    }
+
+    #[test]
+    fn test_matrix_transpose_1x3() {
+        let data = [[1, 2, 3]];
+        let m = Matrix::new(data);
+
+        let expected = Matrix::new([[1], [2], [3]]);
+        assert_eq!(m.transpose(), expected);
+    }
+
+    #[test]
+    fn test_matrix_transpose_2x3() {
+        let data = [[1, 2, 3], [1, 2, 3]];
+        let m = Matrix::new(data);
+
+        let expected = Matrix::new([[1, 1], [2, 2], [3, 3]]);
+        assert_eq!(m.transpose(), expected);
+    }
+
+    #[test]
+    fn test_matrix_transpose_3x3() {
+        let data = [[1, 2, 3], [1, 2, 3], [1, 2, 3]];
+        let m = Matrix::new(data);
+
+        let expected = Matrix::new([[1, 1, 1], [2, 2, 2], [3, 3, 3]]);
+        assert_eq!(m.transpose(), expected);
     }
 }
