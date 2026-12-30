@@ -1,0 +1,13 @@
+[package]
+name = "maze_rs"
+version = "0.0.1"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+arrayvec = "0.7.9"
+rand = "0.10.5"
+
+
+[lib]
+path = "src/lib.rs"
