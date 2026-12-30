@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use anyhow::{Result, anyhow};
 /// A matrix can be represented as a const size array of arrays.
 ///
@@ -9,6 +11,19 @@ use anyhow::{Result, anyhow};
 #[derive(Debug, PartialEq)]
 pub struct Matrix<const R: usize, const C: usize> {
     data: [[i32; C]; R],
+}
+
+impl<const R: usize, const C: usize> Display for Matrix<R, C> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = String::with_capacity(R);
+
+        for row in self.data {
+            let row_str: String = row.iter().map(|i| format!("{} ", i.to_string())).collect();
+            s.push_str(&row_str);
+            s.push_str("\n");
+        }
+        write!(f, "{s}")
+    }
 }
 
 impl<const R: usize, const C: usize> Matrix<R, C> {
@@ -98,6 +113,13 @@ impl<const R: usize, const C: usize> Matrix<R, C> {
         self.data.iter().flatten().map(|i| *i).collect()
     }
 
+    /// For a square matrix, set the upper triangular part to `0`
+    ///
+    /// ```
+    /// [1, 2, 3]    [1, 0 ,0]
+    /// [1, 2, 3] -> [1, 2, 0]
+    /// [1, 2, 3]    [1, 2, 3]
+    /// ```
     pub fn tri(&self) -> Option<Self> {
         if C != R {
             return None;
@@ -172,7 +194,7 @@ impl<const R: usize, const C: usize> Matrix<R, C> {
         Ok(m)
     }
 
-    /// Transposing a Matrix means converting
+    /// Transposing a matrix means converting
     /// a Matrix<R, C> -> Matrix<C, R>.
     ///
     /// For example:
@@ -187,13 +209,35 @@ impl<const R: usize, const C: usize> Matrix<R, C> {
         let mut transposed: Matrix<C, R> = Matrix::default();
 
         for c in 0..self.num_cols() {
-            // current column
             for r in 0..self.num_rows() {
                 transposed.data[c][r] = self.data[r][c]
             }
         }
 
         transposed
+    }
+
+    /// `Matrix<R, C> * Matrix<C, P> = Matrix<R, P>`
+    pub fn multiply<const P: usize>(&self, other: &Matrix<C, P>) -> Matrix<R, P> {
+        let mut data = [[0; P]; R];
+
+        for r in 0..R {
+            // current row for first matrix
+            let row_first = self.data[r];
+
+            for c in 0..P {
+                let mut sum = 0;
+
+                // current col for second matrix
+                for (i, col_second) in other.data.iter().enumerate() {
+                    sum += col_second[c] * row_first[i];
+                }
+
+                data[r][c] = sum;
+            }
+        }
+
+        Matrix { data }
     }
 }
 
@@ -301,5 +345,29 @@ pub mod test {
 
         let expected = Matrix::new([[1, 1, 1], [2, 2, 2], [3, 3, 3]]);
         assert_eq!(m.transpose(), expected);
+    }
+
+    #[test]
+    fn test_matrix_transpose_mult_2x2_2x2() {
+        let data = [[1, 2], [3, 4]];
+        let m1 = Matrix::new(data);
+
+        let data = [[5, 6], [7, 8]];
+        let m2 = Matrix::new(data);
+
+        let expected = Matrix::new([[19, 22], [43, 50]]);
+        assert_eq!(m1.multiply(&m2), expected);
+    }
+
+    #[test]
+    fn test_matrix_transpose_mult_2x3_3x2() {
+        let data = [[2, 1, 3], [4, 0, 2]];
+        let m1 = Matrix::new(data);
+
+        let data = [[5, 2], [1, 4], [3, 7]];
+        let m2 = Matrix::new(data);
+
+        let expected = Matrix::new([[20, 29], [26, 22]]);
+        assert_eq!(m1.multiply(&m2), expected);
     }
 }
